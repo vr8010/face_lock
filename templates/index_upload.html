@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Folder Lock - Face Recognition (Upload Version)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 10px 20px;
+            border-radius: 20px;
+            display: inline-block;
+            margin-top: 10px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .card h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .image-preview {
+            width: 100%;
+            height: 300px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .image-preview img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .image-preview .placeholder {
+            color: #999;
+            text-align: center;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            background: #ecf0f1;
+            border: 2px dashed #bdc3c7;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 15px;
+        }
+
+        .file-label:hover {
+            background: #d5dbdb;
+            border-color: #95a5a6;
+        }
+
+        .message {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: none;
+        }
+
+        .message.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .message.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .locked-files {
+            list-style: none;
+        }
+
+        .locked-file-item {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .locked-file-item span {
+            font-weight: 500;
+        }
+
+        .locked-file-item button {
+            padding: 8px 15px;
+            background: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .locked-file-item button:hover {
+            background: #229954;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .badge-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .info-box {
+            background: #e7f3ff;
+            border-left: 4px solid #2196F3;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+
+        .info-box p {
+            margin: 5px 0;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔒 Folder Lock System</h1>
+            <p>Secure your folders with Face Recognition (Upload Version)</p>
+            <div class="status">
+                {% if face_registered %}
+                <span class="badge badge-success">✓ Face Registered</span>
+                {% else %}
+                <span class="badge badge-warning">⚠ No Face Registered</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="main-content">
+            <!-- Register Face Card -->
+            <div class="card">
+                <h2>📸 Register Face</h2>
+                <div class="info-box">
+                    <p><strong>📱 Works in ANY browser!</strong></p>
+                    <p>Take a selfie with your phone or use any camera app</p>
+                    <p>Upload 3 photos for better accuracy</p>
+                </div>
+                <div class="image-preview" id="register-preview">
+                    <div class="placeholder">
+                        <p>📷</p>
+                        <p>No image selected</p>
+                    </div>
+                </div>
+                <div id="register-message" class="message"></div>
+                <label for="face-input" class="file-label">
+                    📁 Choose Face Photo
+                </label>
+                <input type="file" id="face-input" class="file-input" accept="image/*" capture="user">
+                <button id="register-btn" class="btn btn-primary" disabled>Upload Face (0/3)</button>
+            </div>
+
+            <!-- Lock Folder Card -->
+            <div class="card">
+                <h2>🔐 Lock Folder</h2>
+                <div class="info-box">
+                    <p><strong>How to lock:</strong></p>
+                    <p>1. Select all files from your folder</p>
+                    <p>2. Enter a folder name</p>
+                    <p>3. Click Lock Folder</p>
+                </div>
+                <div id="lock-message" class="message"></div>
+                <input type="text" id="folder-name" placeholder="Enter folder name" 
+                       style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px; margin-bottom: 15px; font-size: 14px;">
+                <label for="folder-input" class="file-label">
+                    📁 Select Folder Files
+                </label>
+                <input type="file" id="folder-input" class="file-input" multiple>
+                <button id="lock-btn" class="btn btn-danger" disabled>Lock Folder</button>
+            </div>
+
+            <!-- Unlock Folder Card -->
+            <div class="card">
+                <h2>🔓 Unlock Folder</h2>
+                <div class="info-box">
+                    <p><strong>How to unlock:</strong></p>
+                    <p>1. Upload your face photo</p>
+                    <p>2. Click Verify Face</p>
+                    <p>3. Click Unlock on the file</p>
+                </div>
+                <div class="image-preview" id="verify-preview">
+                    <div class="placeholder">
+                        <p>📷</p>
+                        <p>No image selected</p>
+                    </div>
+                </div>
+                <div id="unlock-message" class="message"></div>
+                <label for="verify-input" class="file-label">
+                    📁 Choose Face Photo
+                </label>
+                <input type="file" id="verify-input" class="file-input" accept="image/*" capture="user">
+                <button id="verify-btn" class="btn btn-warning" disabled>Verify Face</button>
+                
+                <h3 style="margin-top: 20px; margin-bottom: 10px; color: #555;">Locked Files:</h3>
+                <ul id="locked-files-list" class="locked-files">
+                    {% if locked_files %}
+                        {% for file in locked_files %}
+                        <li class="locked-file-item">
+                            <span>{{ file }}</span>
+                            <button onclick="unlockFile('{{ file }}')">Unlock</button>
+                        </li>
+                        {% endfor %}
+                    {% else %}
+                    <li style="color: #7f8c8d; text-align: center; padding: 20px;">No locked files</li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isVerified = false;
+        let registerCount = 0;
+
+        // Face Registration
+        document.getElementById('face-input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    document.getElementById('register-preview').innerHTML = 
+                        `<img src="${event.target.result}" alt="Face">`;
+                };
+                reader.readAsDataURL(file);
+                document.getElementById('register-btn').disabled = false;
+            }
+        });
+
+        document.getElementById('register-btn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('face-input');
+            if (fileInput.files.length === 0) return;
+
+            const formData = new FormData();
+            formData.append('face_image', fileInput.files[0]);
+
+            showMessage('register-message', 'Uploading and processing...', 'info');
+
+            try {
+                const response = await fetch('/register_face', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    if (result.complete) {
+                        showMessage('register-message', result.message, 'success');
+                        setTimeout(() => location.reload(), 2000);
+                    } else {
+                        registerCount = result.count;
+                        document.getElementById('register-btn').textContent = `Upload Face (${registerCount}/3)`;
+                        showMessage('register-message', result.message, 'info');
+                        fileInput.value = '';
+                        document.getElementById('register-preview').innerHTML = 
+                            '<div class="placeholder"><p>📷</p><p>Upload next photo</p></div>';
+                    }
+                } else {
+                    showMessage('register-message', result.message, 'error');
+                }
+            } catch (err) {
+                showMessage('register-message', 'Error: ' + err.message, 'error');
+            }
+        });
+
+        // Folder Selection
+        document.getElementById('folder-input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                document.getElementById('lock-btn').disabled = false;
+                showMessage('lock-message', `${e.target.files.length} files selected`, 'info');
+            }
+        });
+
+        // Lock Folder
+        document.getElementById('lock-btn').addEventListener('click', async () => {
+            const files = document.getElementById('folder-input').files;
+            const folderName = document.getElementById('folder-name').value.trim();
+            
+            if (files.length === 0) return;
+            if (!folderName) {
+                showMessage('lock-message', 'Please enter a folder name', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('folder_name', folderName);
+            for (let file of files) {
+                formData.append('folder', file);
+            }
+
+            showMessage('lock-message', 'Locking folder...', 'info');
+
+            try {
+                const response = await fetch('/lock_folder', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('lock-message', result.message, 'success');
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    showMessage('lock-message', result.message, 'error');
+                }
+            } catch (err) {
+                showMessage('lock-message', 'Error: ' + err.message, 'error');
+            }
+        });
+
+        // Face Verification
+        document.getElementById('verify-input').addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    document.getElementById('verify-preview').innerHTML = 
+                        `<img src="${event.target.result}" alt="Face">`;
+                };
+                reader.readAsDataURL(file);
+                document.getElementById('verify-btn').disabled = false;
+            }
+        });
+
+        document.getElementById('verify-btn').addEventListener('click', async () => {
+            const fileInput = document.getElementById('verify-input');
+            if (fileInput.files.length === 0) return;
+
+            const formData = new FormData();
+            formData.append('face_image', fileInput.files[0]);
+
+            showMessage('unlock-message', 'Verifying face...', 'info');
+
+            try {
+                const response = await fetch('/verify_face', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('unlock-message', result.message + ' You can now unlock files.', 'success');
+                    isVerified = true;
+                } else {
+                    showMessage('unlock-message', result.message, 'error');
+                }
+            } catch (err) {
+                showMessage('unlock-message', 'Error: ' + err.message, 'error');
+            }
+        });
+
+        // Unlock File
+        async function unlockFile(filename) {
+            if (!isVerified) {
+                showMessage('unlock-message', 'Please verify your face first!', 'error');
+                return;
+            }
+
+            showMessage('unlock-message', 'Unlocking folder...', 'info');
+
+            try {
+                const response = await fetch('/unlock_folder', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ filename: filename })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showMessage('unlock-message', result.message, 'success');
+                    setTimeout(() => location.reload(), 2000);
+                } else {
+                    showMessage('unlock-message', result.message, 'error');
+                }
+            } catch (err) {
+                showMessage('unlock-message', 'Error: ' + err.message, 'error');
+            }
+        }
+
+        function showMessage(elementId, message, type) {
+            const element = document.getElementById(elementId);
+            element.textContent = message;
+            element.className = 'message ' + type;
+            element.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
