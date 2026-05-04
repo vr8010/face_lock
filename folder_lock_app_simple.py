@@ -420,6 +420,8 @@ class FolderLockApp:
             self.update_status("Unlock failed", "#e74c3c")
             messagebox.showerror("Error", f"Failed to unlock folder: {str(e)}")
 
+
+
 def main():
     """Main function to run the application"""
     root = tk.Tk()
